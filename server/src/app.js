@@ -35,9 +35,16 @@ export function createApp() {
   app.use(morgan(env.isProduction ? "combined" : "dev"));
 
   app.get("/", (_req, res) => res.json({ name: "My Mechanic API", status: "ok" }));
-  app.get("/api/health", (_req, res) =>
-    res.json({ status: "ok", db: mongoose.connection.readyState === 1 ? "connected" : "disconnected" })
-  );
+  // runs a real (tiny) database command, so every call also counts as activity on MongoDB Atlas –
+  // an outside pinger hitting this every few minutes keeps both Render and Atlas awake
+  app.get("/api/health", async (_req, res) => {
+    try {
+      await mongoose.connection.db.admin().ping();
+      res.json({ status: "ok", db: "connected" });
+    } catch {
+      res.status(503).json({ status: "error", db: "disconnected" });
+    }
+  });
 
   app.use("/api/auth", authRoutes);
   app.use("/api/mechanics", mechanicRoutes);

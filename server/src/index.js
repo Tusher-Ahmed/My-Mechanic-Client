@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { env } from "./config/env.js";
 import { connectDB } from "./config/db.js";
 import { createApp } from "./app.js";
@@ -18,3 +19,11 @@ createApp().listen(env.port, () => {
 const reminders = () => runReminders().catch((err) => console.error("Reminder job failed:", err.message));
 reminders();
 setInterval(reminders, 60 * 60 * 1000).unref();
+
+// keep-alive – a tiny database ping every 4 minutes while the API is running (the "SELECT 1" of MongoDB)
+const keepDbAlive = () =>
+  mongoose.connection.db
+    .admin()
+    .ping()
+    .catch((err) => console.error("DB keep-alive ping failed:", err.message));
+setInterval(keepDbAlive, 4 * 60 * 1000).unref();

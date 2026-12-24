@@ -1,0 +1,23 @@
+# Pings the API every 5 minutes so the free Render service doesn't sleep
+# and MongoDB Atlas (M0) never sees 30 days without a connection.
+# Setup: GitHub repo → Settings → Secrets and variables → Actions → Variables → New variable
+#   API_URL = https://<your-service>.onrender.com   (no trailing slash)
+name: Keep API alive
+
+on:
+  schedule:
+    - cron: "*/5 * * * *" # GitHub's minimum; runs can be delayed a few minutes at busy times
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /api/health
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then echo "API_URL repository variable is not set"; exit 1; fi
+          # a sleeping Render service can take ~1 minute to wake, hence the long timeout and retries
+          curl --fail --silent --show-error --max-time 90 --retry 3 --retry-delay 10 --retry-all-errors "$API_URL/api/health"
