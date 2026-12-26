@@ -18,6 +18,7 @@ jobs:
         env:
           API_URL: ${{ vars.API_URL }}
         run: |
-          if [ -z "$API_URL" ]; then echo "API_URL repository variable is not set"; exit 1; fi
+          # backup only – the API pings itself every 5 minutes (server/src/index.js); don't fail when unset
+          if [ -z "$API_URL" ]; then echo "::warning::API_URL repository variable is not set – skipping"; exit 0; fi
           # a sleeping Render service can take ~1 minute to wake, hence the long timeout and retries
           curl --fail --silent --show-error --max-time 90 --retry 3 --retry-delay 10 --retry-all-errors "$API_URL/api/health"
